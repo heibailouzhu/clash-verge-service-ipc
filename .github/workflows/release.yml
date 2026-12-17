@@ -72,7 +72,10 @@ jobs:
             target: x86_64-pc-windows-msvc
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-          - os: macos-latest
+          # Cross-compile arm64 on the Intel runner: macos-latest jobs sat
+          # queued until GitHub cancelled them (2026-12-17), while
+          # macos-15-intel runners start immediately.
+          - os: macos-15-intel
             target: aarch64-apple-darwin
           - os: macos-15-intel
             target: x86_64-apple-darwin
