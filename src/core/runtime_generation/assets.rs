@@ -828,7 +828,11 @@ mod approved_core_tests {
     #[test]
     fn installer_bookkeeping_leftovers_are_never_runnable_cores() -> anyhow::Result<()> {
         let cores = scratch("bookkeeping-leftover")?;
-        for leftover in ["baizewing-mihomo.exe.next", "baizewing-mihomo.next", "baizewing-mihomo.old"] {
+        for leftover in [
+            "baizewing-mihomo.exe.next",
+            "baizewing-mihomo.next",
+            "baizewing-mihomo.old",
+        ] {
             std::fs::write(cores.join(leftover), b"leftover")?;
 
             let error = approved_core_copy(&cores, &Path::new("/somewhere").join(leftover)).expect_err("must refuse");

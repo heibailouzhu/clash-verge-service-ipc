@@ -134,8 +134,8 @@ fn session_token() -> anyhow::Result<String> {
 }
 
 fn session_proof() -> anyhow::Result<OwnerSessionProof> {
-    let generation = std::env::var("BAIZEWING_TEST_SESSION_GENERATION")
-        .context("BAIZEWING_TEST_SESSION_GENERATION is required")?;
+    let generation =
+        std::env::var("BAIZEWING_TEST_SESSION_GENERATION").context("BAIZEWING_TEST_SESSION_GENERATION is required")?;
     Ok(OwnerSessionProof {
         generation: generation
             .parse()

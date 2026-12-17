@@ -597,10 +597,7 @@ mod tests {
             "baizewing-service-dev"
         };
         let current = crate::SERVICE_SLUG;
-        require_no_unix_core_processes(
-            &format!("baizewing-servi /var/lib/{other}/bin/baizewing-service"),
-            true,
-        )?;
+        require_no_unix_core_processes(&format!("baizewing-servi /var/lib/{other}/bin/baizewing-service"), true)?;
         assert!(
             require_no_unix_core_processes(
                 &format!("baizewing-servi /var/lib/{current}/bin/baizewing-service"),
@@ -663,8 +660,10 @@ mod tests {
     #[cfg(all(target_os = "macos", feature = "client"))]
     #[test]
     fn an_idle_helper_from_the_other_channel_does_not_block_fallback() -> Result<()> {
-        let production = "/Library/PrivilegedHelperTools/com.baize.client.service.bundle/Contents/MacOS/baizewing-service";
-        let development = "/Library/PrivilegedHelperTools/com.baize.client.dev.service.bundle/Contents/MacOS/baizewing-service";
+        let production =
+            "/Library/PrivilegedHelperTools/com.baize.client.service.bundle/Contents/MacOS/baizewing-service";
+        let development =
+            "/Library/PrivilegedHelperTools/com.baize.client.dev.service.bundle/Contents/MacOS/baizewing-service";
         let (current, other) = if cfg!(feature = "development-channel") {
             (development, production)
         } else {
