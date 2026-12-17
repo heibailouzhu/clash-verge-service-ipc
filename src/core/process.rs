@@ -443,7 +443,7 @@ mod tests {
         let report = serde_json::json!({
             "platform": std::env::consts::OS,
             "arch": std::env::consts::ARCH,
-            "git_sha": std::env::var("CLASH_VERGE_PROCESS_BENCH_GIT_SHA").ok(),
+            "git_sha": std::env::var("BAIZEWING_PROCESS_BENCH_GIT_SHA").ok(),
             "runner": {
                 "arch": std::env::var("RUNNER_ARCH").ok(),
                 "image_os": std::env::var("ImageOS").ok(),
@@ -463,7 +463,7 @@ mod tests {
         });
         let report = serde_json::to_string_pretty(&report)?;
         println!("PROCESS_PROBE_BENCHMARK={report}");
-        if let Some(output) = std::env::var_os("CLASH_VERGE_PROCESS_BENCH_OUTPUT") {
+        if let Some(output) = std::env::var_os("BAIZEWING_PROCESS_BENCH_OUTPUT") {
             std::fs::write(output, format!("{report}\n"))?;
         }
         Ok(())

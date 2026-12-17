@@ -1,6 +1,6 @@
 [package]
 name = "clash_verge_service_ipc"
-version = "2.7.6"
+version = "2.9.0"
 edition = "2024"
 authors = ["Tunglies"]
 license = "GPL-3.0"
@@ -10,17 +10,17 @@ name = "clash_verge_service_ipc"
 path = "src/lib.rs"
 
 [[bin]]
-name = "clash-verge-service"
+name = "baizewing-service"
 path = "src/bin/service.rs"
 required-features = ["standalone"]
 
 [[bin]]
-name = "clash-verge-service-install"
+name = "baizewing-service-install"
 path = "src/bin/install_service.rs"
 required-features = ["standalone", "client"]
 
 [[bin]]
-name = "clash-verge-service-uninstall"
+name = "baizewing-service-uninstall"
 path = "src/bin/uninstall_service.rs"
 required-features = ["standalone"]
 

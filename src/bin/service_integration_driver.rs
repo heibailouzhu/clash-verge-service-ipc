@@ -130,16 +130,16 @@ async fn stop_flow() -> anyhow::Result<()> {
 }
 
 fn session_token() -> anyhow::Result<String> {
-    std::env::var("CLASH_VERGE_TEST_SESSION_TOKEN").context("CLASH_VERGE_TEST_SESSION_TOKEN is required")
+    std::env::var("BAIZEWING_TEST_SESSION_TOKEN").context("BAIZEWING_TEST_SESSION_TOKEN is required")
 }
 
 fn session_proof() -> anyhow::Result<OwnerSessionProof> {
-    let generation = std::env::var("CLASH_VERGE_TEST_SESSION_GENERATION")
-        .context("CLASH_VERGE_TEST_SESSION_GENERATION is required")?;
+    let generation = std::env::var("BAIZEWING_TEST_SESSION_GENERATION")
+        .context("BAIZEWING_TEST_SESSION_GENERATION is required")?;
     Ok(OwnerSessionProof {
         generation: generation
             .parse()
-            .context("CLASH_VERGE_TEST_SESSION_GENERATION must be an unsigned integer")?,
+            .context("BAIZEWING_TEST_SESSION_GENERATION must be an unsigned integer")?,
         token: session_token()?,
     })
 }
@@ -186,13 +186,13 @@ fn owner_credentials() -> anyhow::Result<OwnerCredentials> {
     };
     #[cfg(windows)]
     let identity = OwnerIdentity::Windows {
-        sid: std::env::var("CLASH_VERGE_TEST_OWNER_SID")?,
+        sid: std::env::var("BAIZEWING_TEST_OWNER_SID")?,
     };
 
     Ok(OwnerCredentials {
         identity,
         app_data_dir: app_data_dir.to_string_lossy().into_owned(),
-        token: std::env::var("CLASH_VERGE_TEST_OWNER_TOKEN").ok(),
+        token: std::env::var("BAIZEWING_TEST_OWNER_TOKEN").ok(),
     })
 }
 

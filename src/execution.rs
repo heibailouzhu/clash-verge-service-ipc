@@ -123,7 +123,7 @@ fn test_coordination_name(path: &Path) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    format!(r"Global\clash-verge-execution-test-{digest}")
+    format!(r"Global\baizewing-execution-test-{digest}")
 }
 
 #[cfg(unix)]
@@ -163,9 +163,9 @@ fn coordination_path() -> Result<PathBuf> {
     };
     // Both channels may keep idle helpers, but core execution is shared.
     #[cfg(feature = "test")]
-    let name = "clash-verge-service.core-execution-test.lock";
+    let name = "baizewing-service.core-execution-test.lock";
     #[cfg(not(feature = "test"))]
-    let name = "clash-verge-service.core-execution.lock";
+    let name = "baizewing-service.core-execution.lock";
     Ok(root.join(name))
 }
 
@@ -307,20 +307,20 @@ fn require_no_unix_core_processes(processes: &str, include_service: bool) -> Res
         .join(format!(
             "{}.bundle",
             if cfg!(feature = "development-channel") {
-                "io.github.clash-verge-rev.clash-verge-rev.service"
+                "com.baize.client.service"
             } else {
-                "io.github.clash-verge-rev.clash-verge-rev.dev.service"
+                "com.baize.client.dev.service"
             }
         ))
-        .join("Contents/MacOS/clash-verge-service");
+        .join("Contents/MacOS/baizewing-service");
     #[cfg(target_os = "linux")]
     let other_helper = PathBuf::from("/var/lib")
         .join(if cfg!(feature = "development-channel") {
-            "clash-verge-service"
+            "baizewing-service"
         } else {
-            "clash-verge-service-dev"
+            "baizewing-service-dev"
         })
-        .join("bin/clash-verge-service");
+        .join("bin/baizewing-service");
     // A residual helper outranks a core so the refusal stays repairable in any ps order.
     let mut remaining_core = None;
     for process in processes.lines() {
@@ -331,10 +331,10 @@ fn require_no_unix_core_processes(processes: &str, include_service: bool) -> Res
             .unwrap_or((process.trim(), ""));
         let executable = Path::new(process.trim());
         let name = executable.file_name().and_then(|name| name.to_str()).unwrap_or("");
-        if ["verge-mihomo", "verge-mihomo-alpha", "verge-mihomo-al"].contains(&name) {
+        if ["baizewing-mihomo", "baizewing-mihomo-alpha", "baizewing-mihom"].contains(&name) {
             remaining_core.get_or_insert(name);
         }
-        if include_service && ["clash-verge-service", "clash-verge-ser"].contains(&name) {
+        if include_service && ["baizewing-service", "baizewing-servi"].contains(&name) {
             // Linux comm is truncated; argv[0] retains the installed helper's channel path.
             #[cfg(target_os = "linux")]
             let executable = Path::new(arguments.split_whitespace().next().unwrap_or(""));
@@ -511,7 +511,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn child_reservation_holder() -> Result<()> {
-        if let Some(path) = std::env::var_os("CLASH_VERGE_TEST_HOLD_LOCK") {
+        if let Some(path) = std::env::var_os("BAIZEWING_TEST_HOLD_LOCK") {
             let path = Path::new(&path);
             let _guard = CoreExecutionGuard::acquire_at(path)?;
             std::fs::write(path.with_extension("ready"), b"ready")?;
@@ -532,7 +532,7 @@ mod tests {
         let mut keep_mutex_alive = None;
         let mut child = std::process::Command::new(std::env::current_exe()?)
             .args(["--exact", "execution::tests::child_reservation_holder"])
-            .env("CLASH_VERGE_TEST_HOLD_LOCK", &path)
+            .env("BAIZEWING_TEST_HOLD_LOCK", &path)
             .spawn()?;
         let result = (|| -> Result<()> {
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -592,27 +592,27 @@ mod tests {
     #[test]
     fn linux_idle_helper_from_other_channel_does_not_block_fallback() -> Result<()> {
         let other = if cfg!(feature = "development-channel") {
-            "clash-verge-service"
+            "baizewing-service"
         } else {
-            "clash-verge-service-dev"
+            "baizewing-service-dev"
         };
         let current = crate::SERVICE_SLUG;
         require_no_unix_core_processes(
-            &format!("clash-verge-ser /var/lib/{other}/bin/clash-verge-service"),
+            &format!("baizewing-servi /var/lib/{other}/bin/baizewing-service"),
             true,
         )?;
         assert!(
             require_no_unix_core_processes(
-                &format!("clash-verge-ser /var/lib/{current}/bin/clash-verge-service"),
+                &format!("baizewing-servi /var/lib/{current}/bin/baizewing-service"),
                 true
             )
             .is_err()
         );
-        assert!(require_no_unix_core_processes("clash-verge-ser /tmp/clash-verge-service", true).is_err());
+        assert!(require_no_unix_core_processes("baizewing-servi /tmp/baizewing-service", true).is_err());
         assert!(
             require_no_unix_core_processes(
                 &format!(
-                    "clash-verge-ser /var/lib/{other}/bin/clash-verge-service\nverge-mihomo-al /tmp/verge-mihomo-alpha"
+                    "baizewing-servi /var/lib/{other}/bin/baizewing-service\nbaizewing-mihom /tmp/baizewing-mihomo-alpha"
                 ),
                 true
             )
@@ -624,7 +624,7 @@ mod tests {
     #[test]
     fn linux_truncated_alpha_core_blocks_fallback() {
         for ipc_failed in [false, true] {
-            assert!(require_no_unix_core_processes("verge-mihomo-al", ipc_failed).is_err());
+            assert!(require_no_unix_core_processes("baizewing-mihom", ipc_failed).is_err());
         }
     }
 
@@ -637,7 +637,7 @@ mod tests {
         anyhow::ensure!(unsafe { platform_lib::mkfifo(name.as_ptr(), 0o600) } == 0);
         let mut child = std::process::Command::new(std::env::current_exe()?)
             .args(["--exact", "execution::tests::child_lock_probe"])
-            .env("CLASH_VERGE_TEST_LOCK", &path)
+            .env("BAIZEWING_TEST_LOCK", &path)
             .spawn()?;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
         let result = loop {
@@ -663,8 +663,8 @@ mod tests {
     #[cfg(all(target_os = "macos", feature = "client"))]
     #[test]
     fn an_idle_helper_from_the_other_channel_does_not_block_fallback() -> Result<()> {
-        let production = "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.service.bundle/Contents/MacOS/clash-verge-service";
-        let development = "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.dev.service.bundle/Contents/MacOS/clash-verge-service";
+        let production = "/Library/PrivilegedHelperTools/com.baize.client.service.bundle/Contents/MacOS/baizewing-service";
+        let development = "/Library/PrivilegedHelperTools/com.baize.client.dev.service.bundle/Contents/MacOS/baizewing-service";
         let (current, other) = if cfg!(feature = "development-channel") {
             (development, production)
         } else {
@@ -673,9 +673,9 @@ mod tests {
         require_no_unix_core_processes(other, true)?;
         for residual in [
             current.to_owned(),
-            "clash-verge-service".into(),
+            "baizewing-service".into(),
             format!("/tmp{other}"),
-            format!("{other}\n/Library/Application Support/clash-verge-service/cores/verge-mihomo"),
+            format!("{other}\n/Library/Application Support/baizewing-service/cores/baizewing-mihomo"),
         ] {
             assert!(
                 require_no_unix_core_processes(&residual, true).is_err(),
@@ -684,8 +684,8 @@ mod tests {
         }
         for residual in [
             current.to_owned(),
-            format!("/tmp/verge-mihomo\n{current}"),
-            format!("{current}\n/tmp/verge-mihomo"),
+            format!("/tmp/baizewing-mihomo\n{current}"),
+            format!("{current}\n/tmp/baizewing-mihomo"),
         ] {
             let refusal = require_no_unix_core_processes(&residual, true).expect_err("residual helper must block");
             assert!(
@@ -698,7 +698,7 @@ mod tests {
 
     #[test]
     fn child_lock_probe() -> Result<()> {
-        if let Some(path) = std::env::var_os("CLASH_VERGE_TEST_LOCK") {
+        if let Some(path) = std::env::var_os("BAIZEWING_TEST_LOCK") {
             assert!(CoreExecutionGuard::acquire_at(Path::new(&path)).is_err());
         }
         Ok(())
@@ -711,7 +711,7 @@ mod tests {
         assert!(CoreExecutionGuard::acquire_at(&root).is_err());
         let child = std::process::Command::new(std::env::current_exe()?)
             .args(["--exact", "execution::tests::child_lock_probe"])
-            .env("CLASH_VERGE_TEST_LOCK", &root)
+            .env("BAIZEWING_TEST_LOCK", &root)
             .status()?;
         assert!(child.success());
         drop(first);

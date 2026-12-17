@@ -59,8 +59,8 @@ jobs:
       - name: Benchmark native process probe against legacy CLI
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         env:
-          CLASH_VERGE_PROCESS_BENCH_OUTPUT: process-probe-benchmark.json
-          CLASH_VERGE_PROCESS_BENCH_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BAIZEWING_PROCESS_BENCH_OUTPUT: process-probe-benchmark.json
+          BAIZEWING_PROCESS_BENCH_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: cargo test --release --all-features --lib core::process::tests::benchmark_native_process_probe_against_legacy_cli -- --exact --ignored --nocapture
 
       - name: Upload process probe benchmark
@@ -146,7 +146,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
-      CLASH_VERGE_TEST_SESSION_TOKEN: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      BAIZEWING_TEST_SESSION_TOKEN: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -162,11 +162,11 @@ jobs:
 
       - name: Install service (Linux)
         if: runner.os == 'Linux'
-        run: sudo target/release/clash-verge-service-install --debug
+        run: sudo target/release/baizewing-service-install --debug
 
       - name: Verify service (Linux)
         if: runner.os == 'Linux'
-        run: sudo systemctl is-active clash-verge-service.service
+        run: sudo systemctl is-active baizewing-service.service
 
       - name: Start mock_binary (Linux)
         id: start_linux
@@ -188,23 +188,23 @@ jobs:
       - name: Stop mock_binary (Linux)
         if: ${{ always() && runner.os == 'Linux' && steps.start_linux.outputs.generation != '' }}
         env:
-          CLASH_VERGE_TEST_SESSION_GENERATION: ${{ steps.start_linux.outputs.generation }}
+          BAIZEWING_TEST_SESSION_GENERATION: ${{ steps.start_linux.outputs.generation }}
         run: target/release/service-integration-driver stop
 
       - name: Uninstall service (Linux)
         if: ${{ always() && runner.os == 'Linux' }}
         run: |
-          if [ -x target/release/clash-verge-service-uninstall ]; then
-            sudo target/release/clash-verge-service-uninstall --debug
+          if [ -x target/release/baizewing-service-uninstall ]; then
+            sudo target/release/baizewing-service-uninstall --debug
           fi
 
       - name: Install service (macOS)
         if: runner.os == 'macOS'
-        run: sudo target/release/clash-verge-service-install --debug
+        run: sudo target/release/baizewing-service-install --debug
 
       - name: Verify service (macOS)
         if: runner.os == 'macOS'
-        run: sudo launchctl list | grep io.github.clash-verge-rev.clash-verge-rev.service
+        run: sudo launchctl list | grep com.baize.client.service
 
       - name: Start mock_binary (macOS)
         id: start_macos
@@ -226,28 +226,28 @@ jobs:
       - name: Stop mock_binary (macOS)
         if: ${{ always() && runner.os == 'macOS' && steps.start_macos.outputs.generation != '' }}
         env:
-          CLASH_VERGE_TEST_SESSION_GENERATION: ${{ steps.start_macos.outputs.generation }}
+          BAIZEWING_TEST_SESSION_GENERATION: ${{ steps.start_macos.outputs.generation }}
         run: target/release/service-integration-driver stop
 
       - name: Uninstall service (macOS)
         if: ${{ always() && runner.os == 'macOS' }}
         run: |
-          if [ -x target/release/clash-verge-service-uninstall ]; then
-            sudo target/release/clash-verge-service-uninstall --debug
+          if [ -x target/release/baizewing-service-uninstall ]; then
+            sudo target/release/baizewing-service-uninstall --debug
           fi
 
       - name: Install service (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          & "$env:GITHUB_WORKSPACE\\target\\release\\clash-verge-service-install.exe"
+          & "$env:GITHUB_WORKSPACE\\target\\release\\baizewing-service-install.exe"
           Start-Sleep -Seconds 2
 
       - name: Verify service (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $state = sc query clash_verge_service | Select-String "STATE"
+          $state = sc query baizewing_service | Select-String "STATE"
           if ($state -notmatch "RUNNING") { exit 1 }
 
       - name: Start mock_binary (Windows)
@@ -276,7 +276,7 @@ jobs:
       - name: Stop mock_binary (Windows)
         if: ${{ always() && runner.os == 'Windows' && steps.start_windows.outputs.generation != '' }}
         env:
-          CLASH_VERGE_TEST_SESSION_GENERATION: ${{ steps.start_windows.outputs.generation }}
+          BAIZEWING_TEST_SESSION_GENERATION: ${{ steps.start_windows.outputs.generation }}
         shell: pwsh
         run: |
           & "$env:GITHUB_WORKSPACE\\target\\release\\service-integration-driver.exe" stop
@@ -286,9 +286,9 @@ jobs:
         if: ${{ always() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
-          $service = Get-Service -Name "clash_verge_service" -ErrorAction SilentlyContinue
+          $service = Get-Service -Name "baizewing_service" -ErrorAction SilentlyContinue
           if ($null -ne $service) {
-            $uninstaller = "$env:GITHUB_WORKSPACE\\target\\release\\clash-verge-service-uninstall.exe"
+            $uninstaller = "$env:GITHUB_WORKSPACE\\target\\release\\baizewing-service-uninstall.exe"
             if (-not (Test-Path -LiteralPath $uninstaller)) {
               throw "service is installed but the uninstaller was not built"
             }

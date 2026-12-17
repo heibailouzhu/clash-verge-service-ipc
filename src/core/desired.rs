@@ -210,15 +210,10 @@ async fn backup_legacy_desired_states() {
             return;
         }
     };
+    // Only this service's own state root is migrated. The upstream build also
+    // swept legacy system locations; this fork must not move another
+    // product's desired-state files.
     let legacy_files = vec![paths.desired_state_path().to_path_buf()];
-    #[cfg(target_os = "macos")]
-    let legacy_files = legacy_files
-        .into_iter()
-        .chain([
-            std::path::PathBuf::from("/var/lib/clash-verge-service/desired-state.json"),
-            std::path::PathBuf::from("/var/root/.local/state/clash-verge-service/desired-state.json"),
-        ])
-        .collect::<Vec<_>>();
 
     for legacy in legacy_files {
         match backup_legacy_state_file(&legacy).await {
@@ -421,7 +416,7 @@ mod owner_tests {
         std::fs::create_dir_all(&directory)?;
         let config = ClashConfig {
             core_config: CoreConfig {
-                core_path: "/missing/verge-mihomo".into(),
+                core_path: "/missing/baizewing-mihomo".into(),
                 core_ipc_path: directory.join("core.sock").to_string_lossy().into_owned(),
                 ..Default::default()
             },

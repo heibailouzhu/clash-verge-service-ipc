@@ -32,24 +32,9 @@ pub(crate) fn run_maintenance_if_requested() -> Result<bool, Error> {
 
 #[cfg(all(target_os = "macos", not(feature = "development-channel")))]
 pub fn uninstall_old_service() -> Result<(), Error> {
-    use std::path::Path;
-
-    let target_binary_path = "/Library/PrivilegedHelperTools/io.github.clashverge.helper";
-    let plist_file = "/Library/LaunchDaemons/io.github.clashverge.helper.plist";
-
-    run_command("launchctl", &["stop", "io.github.clashverge.helper"], false)?;
-    run_command("launchctl", &["bootout", "system", plist_file], false)?;
-    run_command("launchctl", &["disable", "system/io.github.clashverge.helper"], false)?;
-
-    if Path::new(plist_file).exists() {
-        std::fs::remove_file(plist_file).map_err(|e| anyhow::anyhow!("Failed to remove plist file: {}", e))?;
-    }
-
-    if Path::new(target_binary_path).exists() {
-        std::fs::remove_file(target_binary_path)
-            .map_err(|e| anyhow::anyhow!("Failed to remove service binary: {}", e))?;
-    }
-
+    // BaiZeWing fork: upstream removed its own legacy privileged helper here.
+    // This build must never stop or delete another product's helper, so the
+    // migration is deliberately a no-op; the signature stays for callers.
     Ok(())
 }
 
@@ -175,7 +160,7 @@ pub(crate) fn netsh_firewall(arguments: &[&str]) -> Result<(), Error> {
 mod tests {
     #[test]
     fn netsh_ignores_caller_system_root() -> anyhow::Result<()> {
-        const EXPECTED: &str = "CVR_TEST_EXPECTED_NETSH";
+        const EXPECTED: &str = "BAIZEWING_TEST_EXPECTED_NETSH";
         if let Some(expected) = std::env::var_os(EXPECTED) {
             assert_eq!(super::netsh_path()?, std::path::PathBuf::from(expected));
             return Ok(());

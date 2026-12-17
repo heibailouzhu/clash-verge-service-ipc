@@ -40,7 +40,7 @@ fn check_platform_location(canonical: &Path) -> Result<(), ServiceError> {
     }
     if !is_trusted_macos_location(canonical) {
         return Err(untrusted(format!(
-            "core path {canonical:?} is under neither {state_root:?} nor {MACOS_APPLICATIONS_ROOT}"
+            "core path {canonical:?} is under neither {state_root:?} nor a BaiZeWing app bundle in {MACOS_APPLICATIONS_ROOT}"
         )));
     }
     // Reject group/other-writable components below /Applications; its admin-writable root is exempt.
@@ -63,10 +63,19 @@ fn check_platform_location(canonical: &Path) -> Result<(), ServiceError> {
 #[cfg(target_os = "macos")]
 const MACOS_APPLICATIONS_ROOT: &str = "/Applications";
 
-/// Allow system Applications only; bundles may be owned by the user who installed them.
+/// App bundles this fork trusts as a core source, under system Applications.
+/// The product name is 白泽之翼; the English bundle name is accepted too.
+/// Upstream accepted any bundle in /Applications; narrowing to our own app
+/// keeps another product's bundled core from being staged by this service.
+/// Bundles may be owned by the user who installed them.
+#[cfg(target_os = "macos")]
+const MACOS_TRUSTED_APP_BUNDLES: [&str; 2] = ["白泽之翼.app", "BaiZeWing.app"];
+
 #[cfg(target_os = "macos")]
 fn is_trusted_macos_location(canonical: &Path) -> bool {
-    canonical.starts_with(MACOS_APPLICATIONS_ROOT)
+    MACOS_TRUSTED_APP_BUNDLES
+        .iter()
+        .any(|bundle| canonical.starts_with(Path::new(MACOS_APPLICATIONS_ROOT).join(bundle)))
 }
 
 /// Every component from the core down to `/` must be root-owned and unwritable by group or other.
@@ -515,7 +524,7 @@ mod windows_location {
             let sddl = reported_root();
             for path in [
                 r"C:\ProgramData",
-                r"C:\cores\verge-mihomo.exe",
+                r"C:\cores\baizewing-mihomo.exe",
                 r"\\server\share\",
                 r"C:",
                 r"\",
@@ -570,27 +579,44 @@ mod tests {
     #[test]
     fn accepts_a_core_inside_the_applications_bundle() {
         assert!(is_trusted_macos_location(Path::new(
-            "/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo"
+            "/Applications/白泽之翼.app/Contents/MacOS/baizewing-mihomo"
+        )));
+        assert!(is_trusted_macos_location(Path::new(
+            "/Applications/BaiZeWing.app/Contents/MacOS/baizewing-mihomo"
+        )));
+    }
+
+    #[test]
+    fn rejects_another_products_bundle_in_applications() {
+        assert!(!is_trusted_macos_location(Path::new(
+            "/Applications/Clash Verge.app/Contents/MacOS/baizewing-mihomo"
+        )));
+        assert!(!is_trusted_macos_location(Path::new(
+            "/Applications/Utilities/baizewing-mihomo"
+        )));
+        // A bundle name that merely extends ours is a different app.
+        assert!(!is_trusted_macos_location(Path::new(
+            "/Applications/BaiZeWing.app.evil/Contents/MacOS/baizewing-mihomo"
         )));
     }
 
     #[test]
     fn rejects_the_user_writable_home_applications_directory() {
         assert!(!is_trusted_macos_location(Path::new(
-            "/Users/someone/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo"
+            "/Users/someone/Applications/白泽之翼.app/Contents/MacOS/baizewing-mihomo"
         )));
     }
 
     #[test]
     fn rejects_a_sibling_directory_that_merely_shares_the_prefix() {
         assert!(!is_trusted_macos_location(Path::new(
-            "/Applications-elsewhere/verge-mihomo"
+            "/Applications-elsewhere/baizewing-mihomo"
         )));
     }
 
     #[test]
     fn rejects_an_arbitrary_writable_path() {
-        assert!(!is_trusted_macos_location(Path::new("/tmp/verge-mihomo")));
+        assert!(!is_trusted_macos_location(Path::new("/tmp/baizewing-mihomo")));
     }
 }
 
@@ -601,12 +627,14 @@ mod production_gate_tests {
 
     #[test]
     fn the_production_gate_rejects_a_core_outside_applications() {
-        assert!(require_trusted_core_location(Path::new("/tmp/verge-mihomo")).is_err());
-        // Use a real root-owned path to exercise the production metadata check.
-        assert!(require_trusted_core_location(Path::new("/Applications/Utilities")).is_ok());
+        assert!(require_trusted_core_location(Path::new("/tmp/baizewing-mihomo")).is_err());
+        // Only our own bundle is trusted now; a real root-owned system path
+        // outside it must be rejected, and a missing core inside it fails the
+        // production metadata check.
+        assert!(require_trusted_core_location(Path::new("/Applications/Utilities")).is_err());
         assert!(
             require_trusted_core_location(Path::new(
-                "/Applications/does-not-exist.app/Contents/MacOS/verge-mihomo"
+                "/Applications/白泽之翼.app/Contents/MacOS/does-not-exist-baizewing-mihomo"
             ))
             .is_err()
         );
